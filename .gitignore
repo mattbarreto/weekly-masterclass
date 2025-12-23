@@ -1,0 +1,61 @@
+# n8n specific
+*.env
+.env.local
+.env.*.local
+
+# Credentials and secrets
+credentials.json
+*-credentials.json
+secrets/
+.secrets
+
+# n8n data
+.n8n/
+database.sqlite
+
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE specific
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Test files
+test-results/
+coverage/
+
+# Build files
+dist/
+build/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS specific
+Thumbs.db
+desktop.ini
+
+# Personal workflow versions
+*-private.json
+*-personal.json
+original-prompts/
+
+# Backup files
+*.backup
+*.bak
+
+# Execution data
+execution-data/

@@ -1,0 +1,379 @@
+{
+  "name": "weekly-masterclass",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1312,
+        112
+      ],
+      "id": "9c0cba1e-a966-4e11-8f32-d8f68cec9246",
+      "name": "Schedule - Domingo 9AM"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "Your Sheet Name"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet 1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1072,
+        112
+      ],
+      "id": "0f5cbf53-a9a4-43e5-ae3e-3c54d343e7cc",
+      "name": "Leer Historial Quotes",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIALS_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener todas las filas\nconst allRows = $input.all();\n\n// Tomar las últimas 6 lecciones (o todas si hay menos de 6)\nconst lastLessons = allRows.slice(-6);\n\n// Construir el contexto usando:\n// - Columna B = 'Cita' (cita en inglés)\n// - Columna D = 'Contenido Email' (lección completa generada por AI)\n\nlet contextText = \"\";\nlastLessons.forEach((row, index) => {\n    // Columna B: Cita en inglés\n    const quote = row.json['Cita'] || '';\n    // Columna D: Contenido de la lección\n    const content = row.json['Contenido Email'] || '';\n    const date = row.json['Fecha'] || '';\n\n    contextText += `--- LECCIÓN ${index + 1} (${date}) ---\\nCita en inglés: \"${quote}\"\\nLección completa:\\n${content}\\n\\n`;\n});\n\nreturn {\n  json: {\n    context: contextText,\n    lessonCount: lastLessons.length\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        112
+      ],
+      "id": "45241429-4dec-4bf5-aba6-4bc2016a40c7",
+      "name": "Preparar Contexto Semanal"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "[PLACEHOLDER: YOUR CUSTOM LLM PROMPT]\n\nThis is where you define your AI prompt for generating the weekly masterclass content.\n\nYour prompt should include:\n- Role definition (e.g., English teacher persona)\n- Task description (create weekly masterclass content)\n- Content structure requirements (JSON format specifications)\n- Teaching methodology and pedagogical approach\n- Output format with all required fields\n- Examples and validation rules\n\nExpected JSON output structure:\n{\n  \"weeklyEmoji\": \"🚀\",\n  \"weeklyTitle\": \"Your Weekly Lesson Title\",\n  \"intro\": \"Introduction text...\",\n  \"vocab\": [\n    {\n      \"word\": \"WORD\",\n      \"pronunciation\": \"/pronunciation/\",\n      \"translation\": \"translation\",\n      \"example\": \"Example sentence\"\n    }\n  ],\n  \"grammar\": {\n    \"title\": \"Grammar topic\",\n    \"explanation\": \"Simple explanation\",\n    \"examples\": [\"Example 1\", \"Example 2\"],\n    \"exercise\": \"Fill-in exercise\"\n  },\n  \"dialogue\": [\n    {\n      \"speaker\": \"A\",\n      \"text\": \"Hello!\",\n      \"pronunciation\": \"/pronunciation/\",\n      \"translation\": \"Translation\"\n    }\n  ],\n  \"exercises\": {\n    \"translation\": [\n      {\"english\": \"Sentence\", \"hint\": \"Hint\"}\n    ],\n    \"wordScramble\": [\n      {\"scrambled\": \"words / to / order\", \"hint\": \"Hint\"}\n    ]\n  },\n  \"challenge\": \"Challenge description\",\n  \"solutions\": {\n    \"grammar\": \"Grammar solution\",\n    \"translation\": [\"Translation 1\", \"Translation 2\"],\n    \"wordScramble\": [\"Ordered sentence 1\"],\n    \"challenge\": \"Challenge example solution\"\n  },\n  \"closingQuote\": {\n    \"text\": \"Quote text\",\n    \"author\": \"Author name\",\n    \"translation\": \"Quote translation\"\n  }\n}\n\nNote: The original project uses proprietary prompt engineering techniques developed specifically for language teaching. You'll need to develop your own instructional prompt tailored to your teaching methodology and target audience.",
+              "role": "model"
+            },
+            {
+              "content": "={{ $json.context }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        112
+      ],
+      "id": "ac17571b-f291-4062-8cf4-df614057ba41",
+      "name": "Generar Lección Semanal",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_GEMINI_CREDENTIALS_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "🎓 Tu Masterclass Semanal de Inglés",
+        "message": "={{ $json.htmlContent }}",
+        "options": {
+          "appendAttribution": false,
+          "bccList": "recipient1@example.com, recipient2@example.com, recipient3@example.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        112
+      ],
+      "id": "4837e97d-02ba-46db-9707-e13cb0a3c1bb",
+      "name": "Enviar Email Semanal",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIALS_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "Your Sheet Name"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=1",
+          "mode": "list",
+          "cachedResultName": "Sheet 2"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.format('yyyy-MM-dd') }}",
+            "Introduccion": "={{ $('Generador HTML').item.json.intro }}",
+            "Vocabulario": "={{ $('Generador HTML').item.json.vocab }}",
+            "Grammar Focus": "={{ $('Generador HTML').item.json.grammar }}",
+            "Dialogo": "={{ $('Generador HTML').item.json.dialogue }}",
+            "Desafio": "={{ $('Generador HTML').item.json.challenge }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Introduccion",
+              "displayName": "Introduccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vocabulario",
+              "displayName": "Vocabulario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Grammar Focus",
+              "displayName": "Grammar Focus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Dialogo",
+              "displayName": "Dialogo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desafio",
+              "displayName": "Desafio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        112
+      ],
+      "id": "14033afe-6bd7-464b-86d0-3b978c2ccc01",
+      "name": "Guardar Lección Semanal",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIALS_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================================\n// NODO 1: PARSER Y LIMPIEZA V2\n// Parsea el JSON de Gemini y valida la estructura COMPLETA\n// ========================================\n\n// Obtener contenido del modelo\nconst rawContent = $input.first().json.content.parts[0].text;\n\n// VALIDACIÓN 1: Verificar que hay contenido\nif (!rawContent || rawContent.trim().length === 0) {\n    return {\n        json: {\n            error: true,\n            message: 'No se recibió contenido del modelo de IA',\n            status: 'error'\n        }\n    };\n}\n\n// Función para limpiar posible markdown residual\nfunction cleanJSONString(str) {\n    let cleaned = str.replace(/```json\\s*/g, '').replace(/```\\s*/g, '');\n    cleaned = cleaned.trim();\n    return cleaned;\n}\n\nlet parsedData;\n\ntry {\n    // Limpiar y parsear JSON\n    const cleanedContent = cleanJSONString(rawContent);\n    parsedData = JSON.parse(cleanedContent);\n\n    // VALIDACIÓN 2: Verificar campos básicos requeridos\n    const requiredFields = ['weeklyEmoji', 'weeklyTitle', 'intro', 'vocab', 'grammar', 'dialogue', 'exercises', 'challenge', 'solutions', 'closingQuote'];\n    const missingFields = requiredFields.filter(field => !parsedData[field]);\n\n    if (missingFields.length > 0) {\n        throw new Error(`Faltan campos requeridos: ${missingFields.join(', ')}`);\n    }\n\n    // VALIDACIÓN 3: Verificar que vocab es un array\n    if (!Array.isArray(parsedData.vocab)) {\n        throw new Error('vocab debe ser un array');\n    }\n\n    // VALIDACIÓN 4: Verificar que dialogue es un array\n    if (!Array.isArray(parsedData.dialogue)) {\n        throw new Error('dialogue debe ser un array');\n    }\n\n    // VALIDACIÓN 5: Verificar estructura de grammar\n    if (!parsedData.grammar.explanation || !parsedData.grammar.examples || !parsedData.grammar.exercise) {\n        throw new Error('grammar debe tener explanation, examples y exercise');\n    }\n\n    // VALIDACIÓN 6: Verificar estructura de exercises\n    if (!parsedData.exercises.translation || !parsedData.exercises.wordScramble) {\n        throw new Error('exercises debe tener translation y wordScramble');\n    }\n\n    if (!Array.isArray(parsedData.exercises.translation)) {\n        throw new Error('exercises.translation debe ser un array');\n    }\n\n    if (!Array.isArray(parsedData.exercises.wordScramble)) {\n        throw new Error('exercises.wordScramble debe ser un array');\n    }\n\n    // VALIDACIÓN 7: Verificar cantidad de ejercicios\n    if (parsedData.exercises.translation.length !== 3) {\n        throw new Error('exercises.translation debe tener exactamente 3 items');\n    }\n\n    if (parsedData.exercises.wordScramble.length !== 2) {\n        throw new Error('exercises.wordScramble debe tener exactamente 2 items');\n    }\n\n    // VALIDACIÓN 8: Verificar estructura de solutions\n    if (!parsedData.solutions.grammar || !parsedData.solutions.translation || !parsedData.solutions.wordScramble || !parsedData.solutions.challenge) {\n        throw new Error('solutions debe tener grammar, translation, wordScramble y challenge');\n    }\n\n    if (!Array.isArray(parsedData.solutions.translation)) {\n        throw new Error('solutions.translation debe ser un array');\n    }\n\n    if (!Array.isArray(parsedData.solutions.wordScramble)) {\n        throw new Error('solutions.wordScramble debe ser un array');\n    }\n\n    // VALIDACIÓN 9: Verificar estructura de closingQuote\n    if (!parsedData.closingQuote.text || !parsedData.closingQuote.author || !parsedData.closingQuote.translation) {\n        throw new Error('closingQuote debe tener text, author y translation');\n    }\n\n} catch (error) {\n    // Si falla el parsing, retornar error con contenido para debugging\n    return {\n        json: {\n            error: true,\n            message: `Error al parsear JSON: ${error.message}`,\n            rawContent: rawContent.substring(0, 500),\n            status: 'parsing_error'\n        }\n    };\n}\n\n// ========================================\n// VALIDACIÓN DEFENSIVA: Valores por defecto\n// ========================================\n\n// weeklyEmoji\nif (!parsedData.weeklyEmoji || parsedData.weeklyEmoji.trim().length === 0) {\n    parsedData.weeklyEmoji = '🎓';\n}\n\n// weeklyTitle\nif (!parsedData.weeklyTitle || parsedData.weeklyTitle.trim().length === 0) {\n    parsedData.weeklyTitle = 'Tu clase semanal de inglés';\n}\n\n// intro\nif (!parsedData.intro || parsedData.intro.trim().length === 0) {\n    parsedData.intro = '¡Bienvenido a tu clase semanal de inglés! Esta semana vamos a repasar conceptos importantes.';\n}\n\n// vocab\nif (parsedData.vocab.length === 0) {\n    parsedData.vocab = [{\n        word: 'PRACTICE',\n        pronunciation: '/práctis/',\n        translation: 'práctica',\n        example: 'Practice makes perfect (La práctica hace al maestro)'\n    }];\n}\n\n// grammar\nif (!parsedData.grammar.title) {\n    parsedData.grammar.title = 'Repaso Gramatical';\n}\nif (!parsedData.grammar.explanation) {\n    parsedData.grammar.explanation = 'Esta semana repasamos conceptos importantes del inglés.';\n}\nif (!parsedData.grammar.examples || parsedData.grammar.examples.length === 0) {\n    parsedData.grammar.examples = ['Practice daily', 'Study every week', 'Learn new words'];\n}\nif (!parsedData.grammar.exercise) {\n    parsedData.grammar.exercise = 'I ___ (be) a student.';\n}\n\n// dialogue\nif (parsedData.dialogue.length === 0) {\n    parsedData.dialogue = [\n        { speaker: 'A', text: 'Hello!', pronunciation: '/jelóu/', translation: '¡Hola!' },\n        { speaker: 'B', text: 'Hi!', pronunciation: '/jai/', translation: '¡Hola!' }\n    ];\n}\n\n// exercises - valores por defecto si están vacíos\nif (parsedData.exercises.translation.length === 0) {\n    parsedData.exercises.translation = [\n        { english: 'I am happy', hint: 'Verbo to be' },\n        { english: 'She has a cat', hint: 'Tercera persona' },\n        { english: 'They are students', hint: 'Plural' }\n    ];\n}\n\nif (parsedData.exercises.wordScramble.length === 0) {\n    parsedData.exercises.wordScramble = [\n        { scrambled: 'school / go / I / to', hint: 'Sujeto + Verbo + Complemento' },\n        { scrambled: 'book / reading / is / She / a', hint: 'Present Continuous' }\n    ];\n}\n\n// challenge\nif (!parsedData.challenge || parsedData.challenge.trim().length === 0) {\n    parsedData.challenge = 'Practicá las frases de esta semana durante 10 minutos cada día.';\n}\n\n// solutions - valores por defecto\nif (!parsedData.solutions.grammar) {\n    parsedData.solutions.grammar = 'I am a student.';\n}\n\nif (parsedData.solutions.translation.length === 0) {\n    parsedData.solutions.translation = ['Estoy feliz', 'Ella tiene un gato', 'Ellos son estudiantes'];\n}\n\nif (parsedData.solutions.wordScramble.length === 0) {\n    parsedData.solutions.wordScramble = ['I go to school', 'She is reading a book'];\n}\n\nif (!parsedData.solutions.challenge) {\n    parsedData.solutions.challenge = 'Ejemplo: I wake up at 7 AM. I have breakfast. I study English.';\n}\n\n// closingQuote\nif (!parsedData.closingQuote.text) {\n    parsedData.closingQuote.text = 'Practice makes perfect';\n}\nif (!parsedData.closingQuote.author) {\n    parsedData.closingQuote.author = 'Unknown';\n}\nif (!parsedData.closingQuote.translation) {\n    parsedData.closingQuote.translation = 'La práctica hace al maestro';\n}\n\n// Retornar datos validados y limpios\nreturn {\n    json: {\n        ...parsedData,\n        status: 'success',\n        error: false\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        112
+      ],
+      "id": "ff6d40d8-99a8-462a-9701-42ce2cfc1e4c",
+      "name": "Parser y Limpieza"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================================\n// NODO 2: FORMATEADORES ESPECIALIZADOS V2\n// Convierte el JSON estructurado en HTML formateado\n// Incluye nuevas secciones: Exercises, Solutions, Closing Quote\n// ========================================\n\n// Obtener datos parseados del nodo anterior\nconst data = $input.first().json;\n\n// Si hay error del nodo anterior, pasar el error\nif (data.error) {\n    return [{ json: data }];\n}\n\n// ========================================\n// SISTEMA DE COLORES Y ESTILOS\n// ========================================\n\nconst colors = {\n    bg: \"#FFFDF9\",\n    text: \"#1a202c\",\n    textLight: \"#555555\",\n    textMuted: \"#888888\",\n    pronunciation: \"#FF6B6B\",\n\n    // Badges\n    vocabBadgeBg: \"#E3F2FD\",\n    vocabBadgeText: \"#1565C0\",\n    grammarBadgeBg: \"#F3E5F5\",\n    grammarBadgeText: \"#7B1FA2\",\n    talkBadgeBg: \"#E8F5E9\",\n    talkBadgeText: \"#2E7D32\",\n    exercisesBadgeBg: \"#FFF3E0\",\n    exercisesBadgeText: \"#EF6C00\",\n    challengeBadgeBg: \"#FFE0F0\",\n    challengeBadgeText: \"#C2185B\",\n    solutionsBadgeBg: \"#FFF9C4\",\n    solutionsBadgeText: \"#F57F17\",\n    quoteBadgeBg: \"#E0F2F1\",\n    quoteBadgeText: \"#00695C\",\n\n    // Gradientes\n    gradientStart: \"#f6d365\",\n    gradientEnd: \"#fda085\",\n\n    // Fondos de secciones\n    vocabBg: \"#FFFFFF\",\n    grammarBg: \"#F8FAFC\",\n    dialogueBg: \"#F0FFF4\",\n    exercisesBg: \"#FFFBF0\",\n    solutionsBg: \"#FFFFF0\",\n    quoteBg: \"#F0FFFF\",\n\n    // Acentos\n    accentBlue: \"#2C7BE5\",\n    accentBorder: \"#D0E6FF\",\n    accentGold: \"#FFD700\"\n};\n\n// ========================================\n// FORMATEADOR DE VOCABULARIO\n// ========================================\n\nfunction formatVocabulary(vocabArray) {\n    if (!vocabArray || vocabArray.length === 0) {\n        return '<p style=\"color: #999;\">No hay vocabulario disponible.</p>';\n    }\n\n    const items = vocabArray.map(item => {\n        const word = item.word || 'N/A';\n        const pronunciation = item.pronunciation || '';\n        const translation = item.translation || '';\n        const example = item.example || '';\n\n        return `\n            <div style=\"margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px dashed #EEF2F7;\">\n                <div style=\"margin-bottom: 6px;\">\n                    <span style=\"color: ${colors.accentBlue}; font-weight: 700; font-size: 18px; font-family: Georgia, serif;\">\n                        ${word}\n                    </span>\n                    ${pronunciation ? `<span style=\"color: ${colors.pronunciation}; font-family: 'Courier New', monospace; font-weight: 600; font-size: 15px; margin-left: 10px;\">${pronunciation}</span>` : ''}\n                </div>\n                <div style=\"color: ${colors.textLight}; font-size: 16px; line-height: 1.8; font-family: 'Trebuchet MS', sans-serif;\">\n                    ${translation}\n                </div>\n                ${example ? `\n                <div style=\"margin-top: 8px; padding-left: 12px; border-left: 3px solid ${colors.accentBorder}; color: #556677; font-style: italic; font-size: 15px;\">\n                    ${example}\n                </div>\n                ` : ''}\n            </div>\n        `;\n    });\n\n    return items.join('');\n}\n\n// ========================================\n// FORMATEADOR DE GRAMÁTICA\n// ========================================\n\nfunction formatGrammar(grammarObj) {\n    if (!grammarObj) {\n        return '<p style=\"color: #999;\">No hay contenido gramatical disponible.</p>';\n    }\n\n    const title = grammarObj.title || 'Gramática';\n    const explanation = grammarObj.explanation || '';\n    const examples = grammarObj.examples || [];\n    const exercise = grammarObj.exercise || '';\n\n    let html = '';\n\n    if (title) {\n        html += `<h3 style=\"margin: 0 0 16px 0; color: ${colors.grammarBadgeText}; font-size: 20px; font-family: Georgia, serif;\">${title}</h3>`;\n    }\n\n    if (explanation) {\n        html += `<p style=\"margin: 0 0 16px 0; color: ${colors.textLight}; font-size: 16px; line-height: 1.8; font-family: 'Trebuchet MS', sans-serif;\">${explanation}</p>`;\n    }\n\n    if (examples.length > 0) {\n        html += '<div style=\"margin: 16px 0;\">';\n        html += '<p style=\"margin: 0 0 8px 0; color: #7B1FA2; font-weight: 600; font-size: 14px;\">Ejemplos:</p>';\n        html += '<ul style=\"margin: 0; padding-left: 24px; color: ' + colors.textLight + ';\">';\n        examples.forEach(ex => {\n            html += `<li style=\"margin-bottom: 6px; line-height: 1.6;\">${ex}</li>`;\n        });\n        html += '</ul></div>';\n    }\n\n    if (exercise) {\n        html += `\n            <div style=\"margin-top: 16px; padding: 16px; background-color: #F9F3FF; border-radius: 12px; border-left: 4px solid #7B1FA2;\">\n                <p style=\"margin: 0; color: ${colors.textLight}; font-size: 15px; line-height: 1.6;\">\n                    <strong>📝 Ejercicio:</strong> ${exercise}\n                </p>\n            </div>\n        `;\n    }\n\n    return html;\n}\n\n// ========================================\n// FORMATEADOR DE DIÁLOGO\n// ========================================\n\nfunction formatDialogue(dialogueArray) {\n    if (!dialogueArray || dialogueArray.length === 0) {\n        return '<p style=\"color: #999;\">No hay diálogo disponible.</p>';\n    }\n\n    const lines = dialogueArray.map(line => {\n        const speaker = line.speaker || 'A';\n        const text = line.text || '';\n        const pronunciation = line.pronunciation || '';\n        const translation = line.translation || '';\n\n        return `\n            <div style=\"margin-bottom: 12px;\">\n                <p style=\"margin: 0; font-family: 'Courier New', monospace; font-size: 15px; line-height: 1.8;\">\n                    <strong style=\"color: ${colors.accentBlue};\">${speaker}:</strong> ${text}\n                    ${pronunciation ? `<span style=\"color: ${colors.pronunciation}; font-weight: 600;\"> ${pronunciation}</span>` : ''}\n                    ${translation ? `<span style=\"color: #718096; font-size: 0.9em;\"> (${translation})</span>` : ''}\n                </p>\n            </div>\n        `;\n    });\n\n    return lines.join('');\n}\n\n// ========================================\n// FORMATEADOR DE EJERCICIOS DE TRADUCCIÓN\n// ========================================\n\nfunction formatTranslationExercises(translationArray) {\n    if (!translationArray || translationArray.length === 0) {\n        return '<p style=\"color: #999;\">No hay ejercicios de traducción.</p>';\n    }\n\n    const items = translationArray.map((item, index) => {\n        const english = item.english || '';\n        const hint = item.hint || '';\n\n        return `\n            <div style=\"margin-bottom: 16px; padding: 12px; background-color: #FFF; border-left: 3px solid ${colors.exercisesBadgeText}; border-radius: 8px;\">\n                <p style=\"margin: 0 0 4px 0; color: ${colors.text}; font-size: 16px; font-weight: 600; font-family: 'Trebuchet MS', sans-serif;\">\n                    ${index + 1}. \"${english}\"\n                </p>\n                ${hint ? `<p style=\"margin: 0; color: ${colors.textMuted}; font-size: 13px; font-style: italic;\">💡 ${hint}</p>` : ''}\n            </div>\n        `;\n    });\n\n    return items.join('');\n}\n\n// ========================================\n// FORMATEADOR DE WORD SCRAMBLE\n// ========================================\n\nfunction formatWordScramble(scrambleArray) {\n    if (!scrambleArray || scrambleArray.length === 0) {\n        return '<p style=\"color: #999;\">No hay ejercicios de ordenar palabras.</p>';\n    }\n\n    const items = scrambleArray.map((item, index) => {\n        const scrambled = item.scrambled || '';\n        const hint = item.hint || '';\n\n        return `\n            <div style=\"margin-bottom: 16px; padding: 12px; background-color: #FFF; border-left: 3px solid ${colors.exercisesBadgeText}; border-radius: 8px;\">\n                <p style=\"margin: 0 0 4px 0; color: ${colors.text}; font-size: 16px; font-weight: 600; font-family: 'Courier New', monospace;\">\n                    ${index + 1}. ${scrambled}\n                </p>\n                ${hint ? `<p style=\"margin: 0; color: ${colors.textMuted}; font-size: 13px; font-style: italic;\">💡 ${hint}</p>` : ''}\n            </div>\n        `;\n    });\n\n    return items.join('');\n}\n\n// ========================================\n// FORMATEADOR DE DESAFÍO\n// ========================================\n\nfunction formatChallenge(challengeText) {\n    if (!challengeText || challengeText.trim().length === 0) {\n        return '<p style=\"color: #999;\">No hay desafío disponible.</p>';\n    }\n\n    let formatted = challengeText.replace(/\\/([^/]+)\\//g, '<span style=\"color: ' + colors.pronunciation + '; font-weight: 600;\">/$1/</span>');\n\n    return `\n        <p style=\"margin: 0; color: #444444; font-size: 18px; font-weight: 500; line-height: 1.6; text-align: center; font-family: Verdana, Geneva, sans-serif;\">\n            ${formatted}\n        </p>\n    `;\n}\n\n// ========================================\n// FORMATEADOR DE SOLUCIONES\n// ========================================\n\nfunction formatSolutions(solutions) {\n    if (!solutions) {\n        return '<p style=\"color: #999;\">No hay soluciones disponibles.</p>';\n    }\n\n    let html = '';\n\n    // Solución gramática\n    if (solutions.grammar) {\n        html += `\n            <div style=\"margin-bottom: 24px;\">\n                <h4 style=\"margin: 0 0 8px 0; color: ${colors.solutionsBadgeText}; font-size: 16px; font-family: 'Trebuchet MS', sans-serif;\">\n                    📝 Ejercicio de Gramática\n                </h4>\n                <p style=\"margin: 0; padding: 12px; background-color: #FFFEF0; border-radius: 8px; color: ${colors.text}; font-size: 15px; font-family: 'Courier New', monospace;\">\n                    ${solutions.grammar}\n                </p>\n            </div>\n        `;\n    }\n\n    // Soluciones traducción\n    if (solutions.translation && solutions.translation.length > 0) {\n        html += `\n            <div style=\"margin-bottom: 24px;\">\n                <h4 style=\"margin: 0 0 8px 0; color: ${colors.solutionsBadgeText}; font-size: 16px; font-family: 'Trebuchet MS', sans-serif;\">\n                    🌐 Traducción\n                </h4>\n        `;\n        solutions.translation.forEach((sol, index) => {\n            html += `\n                <p style=\"margin: 4px 0; padding: 8px 12px; background-color: #FFFEF0; border-radius: 6px; color: ${colors.text}; font-size: 15px;\">\n                    ${index + 1}. ${sol}\n                </p>\n            `;\n        });\n        html += '</div>';\n    }\n\n    // Soluciones word scramble\n    if (solutions.wordScramble && solutions.wordScramble.length > 0) {\n        html += `\n            <div style=\"margin-bottom: 24px;\">\n                <h4 style=\"margin: 0 0 8px 0; color: ${colors.solutionsBadgeText}; font-size: 16px; font-family: 'Trebuchet MS', sans-serif;\">\n                    🔤 Ordenar Palabras\n                </h4>\n        `;\n        solutions.wordScramble.forEach((sol, index) => {\n            html += `\n                <p style=\"margin: 4px 0; padding: 8px 12px; background-color: #FFFEF0; border-radius: 6px; color: ${colors.text}; font-size: 15px; font-family: 'Courier New', monospace;\">\n                    ${index + 1}. ${sol}\n                </p>\n            `;\n        });\n        html += '</div>';\n    }\n\n    // Solución desafío\n    if (solutions.challenge) {\n        html += `\n            <div style=\"margin-bottom: 0;\">\n                <h4 style=\"margin: 0 0 8px 0; color: ${colors.solutionsBadgeText}; font-size: 16px; font-family: 'Trebuchet MS', sans-serif;\">\n                    🚀 Ejemplo de Desafío\n                </h4>\n                <p style=\"margin: 0; padding: 12px; background-color: #FFFEF0; border-radius: 8px; color: ${colors.text}; font-size: 15px; line-height: 1.6;\">\n                    ${solutions.challenge}\n                </p>\n            </div>\n        `;\n    }\n\n    return html;\n}\n\n// ========================================\n// FORMATEADOR DE CLOSING QUOTE\n// ========================================\n\nfunction formatClosingQuote(quote) {\n    if (!quote || !quote.text) {\n        return '';\n    }\n\n    const text = quote.text || '';\n    const author = quote.author || '';\n    const translation = quote.translation || '';\n\n    return `\n        <div style=\"text-align: center; padding: 32px 16px;\">\n            <div style=\"margin-bottom: 16px; font-size: 28px;\">📜</div>\n            <p style=\"margin: 0 0 12px 0; color: ${colors.text}; font-size: 20px; line-height: 1.6; font-style: italic; font-family: Georgia, serif;\">\n                \"${text}\"\n            </p>\n            <p style=\"margin: 0 0 20px 0; color: ${colors.textMuted}; font-size: 16px; font-weight: 600; font-family: 'Trebuchet MS', sans-serif;\">\n                — ${author}\n            </p>\n            <div style=\"height: 1px; width: 80px; background: linear-gradient(to right, transparent, ${colors.accentBorder}, transparent); margin: 0 auto 20px auto;\"></div>\n            <p style=\"margin: 0; color: ${colors.textLight}; font-size: 16px; line-height: 1.6; font-style: italic; font-family: 'Trebuchet MS', sans-serif;\">\n                \"${translation}\"\n            </p>\n        </div>\n    `;\n}\n\n// ========================================\n// APLICAR FORMATEADORES\n// ========================================\n\nconst formattedVocab = formatVocabulary(data.vocab);\nconst formattedGrammar = formatGrammar(data.grammar);\nconst formattedDialogue = formatDialogue(data.dialogue);\nconst formattedTranslation = formatTranslationExercises(data.exercises?.translation);\nconst formattedWordScramble = formatWordScramble(data.exercises?.wordScramble);\nconst formattedChallenge = formatChallenge(data.challenge);\nconst formattedSolutions = formatSolutions(data.solutions);\nconst formattedClosingQuote = formatClosingQuote(data.closingQuote);\n\n// Intro formateado\nconst formattedIntro = data.intro.replace(/\\n/g, '<br>');\n\n// ========================================\n// RETORNAR DATOS FORMATEADOS\n// ========================================\n\nreturn [{\n    json: {\n        weeklyEmoji: data.weeklyEmoji || '🎓',\n        weeklyTitle: data.weeklyTitle || 'Tu clase semanal',\n        intro: formattedIntro,\n        vocab: formattedVocab,\n        grammar: formattedGrammar,\n        dialogue: formattedDialogue,\n        translation: formattedTranslation,\n        wordScramble: formattedWordScramble,\n        challenge: formattedChallenge,\n        solutions: formattedSolutions,\n        closingQuote: formattedClosingQuote,\n        colors: colors,\n        status: 'success'\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        112
+      ],
+      "id": "0fe6c6b2-9b27-4f75-b9b8-0d2034f60ac4",
+      "name": "Formateadores"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================================\n// NODO 3: GENERADOR HTML COMPLETO V2\n// Ensambla el email completo con diseño premium\n// Incluye: Emoji dinámico, Título inspirador, Nuevos ejercicios, Soluciones, Closing Quote\n// ========================================\n\n// Obtener datos formateados del nodo anterior\nconst data = $input.first().json;\nconst colors = data.colors;\n\n// Si hay error de nodos anteriores, generar email de error\nif (data.status === 'error' || data.status === 'parsing_error') {\n    const errorHTML = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Error - Weekly English</title></head>\n<body style=\"margin:0; padding:40px; background-color:#FFF5F5; font-family:'Trebuchet MS', sans-serif;\">\n    <div style=\"max-width:600px; margin:0 auto; background:#FFF; padding:40px; border-radius:16px; border-left:6px solid #E53E3E;\">\n        <h1 style=\"margin:0 0 16px 0; color:#E53E3E;\">⚠️ Error en la generación</h1>\n        <p style=\"margin:0; color:#666; line-height:1.6;\">Hubo un problema al generar tu clase semanal:</p>\n        <div style=\"margin:16px 0; padding:16px; background:#FFF5F5; border-radius:8px; font-family:monospace; font-size:14px;\">\n            ${data.message || 'Error desconocido'}\n        </div>\n        <p style=\"margin:16px 0 0 0; color:#999; font-size:14px;\">El equipo técnico ha sido notificado.</p>\n    </div>\n</body>\n</html>\n    `;\n\n    return [{\n        json: {\n            htmlContent: errorHTML,\n            status: 'error',\n            intro: data.message,\n            vocab: '',\n            grammar: '',\n            dialogue: '',\n            challenge: '',\n            solutions: '',\n            closingQuote: ''\n        }\n    }];\n}\n\n// ========================================\n// FUNCIONES HELPER PARA COMPONENTES\n// ========================================\n\nfunction createBadge(text, bgColor, textColor) {\n    return `\n        <div style=\"margin-bottom:24px;\">\n            <span style=\"display: inline-block; padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; background-color: ${bgColor}; color: ${textColor};\">\n                ${text}\n            </span>\n        </div>\n    `;\n}\n\nfunction createCard(content, bgColor = '#FFFFFF', borderColor = null) {\n    const borderStyle = borderColor ? `border-top: 4px solid ${borderColor};` : '';\n    return `\n        <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin: 24px 0;\">\n            <tr>\n                <td style=\"padding: 0;\">\n                    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color: ${bgColor}; border: 1px solid rgba(255,255,255,0.6); border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03); overflow: hidden; ${borderStyle}\">\n                        <tr>\n                            <td style=\"padding: 32px;\">\n                                ${content}\n                            </td>\n                        </tr>\n                    </table>\n                </td>\n            </tr>\n        </table>\n    `;\n}\n\n// ========================================\n// CONSTRUIR SECCIONES DEL EMAIL\n// ========================================\n\nconst introSection = `\n    <div style=\"margin-bottom:40px;\">\n        <p style=\"color: #2D3748; font-size: 18px; line-height: 1.8; font-family: 'Trebuchet MS', sans-serif;\">\n            ${data.intro}\n        </p>\n    </div>\n`;\n\nconst vocabSection = createCard(\n    createBadge('🧩 Vocabulario', colors.vocabBadgeBg, colors.vocabBadgeText) + data.vocab,\n    colors.vocabBg\n);\n\nconst grammarSection = createCard(\n    createBadge('💡 Grammar Focus', colors.grammarBadgeBg, colors.grammarBadgeText) +\n    `<div style=\"color: ${colors.textLight}; font-size: 16px; line-height: 1.8; font-family: 'Trebuchet MS', sans-serif;\">${data.grammar}</div>`,\n    colors.grammarBg\n);\n\nconst dialogueSection = createCard(\n    createBadge(\"🗣️ Let's Talk\", colors.talkBadgeBg, colors.talkBadgeText) +\n    `<div style=\"color: ${colors.textLight}; font-size: 15px; line-height: 1.8; font-family: 'Courier New', monospace;\">${data.dialogue}</div>`,\n    colors.dialogueBg\n);\n\n// Nueva sección: Ejercicios Prácticos\nconst exercisesSection = createCard(\n    createBadge('📚 Ejercicios Prácticos', colors.exercisesBadgeBg, colors.exercisesBadgeText) +\n    `\n    <div style=\"margin-bottom: 32px;\">\n        <h4 style=\"margin: 0 0 16px 0; color: ${colors.exercisesBadgeText}; font-size: 18px; font-family: 'Trebuchet MS', sans-serif;\">\n            🌐 Translation Practice\n        </h4>\n        <p style=\"margin: 0 0 12px 0; color: ${colors.textMuted}; font-size: 14px;\">Traducí estas frases al español:</p>\n        ${data.translation}\n    </div>\n    <div>\n        <h4 style=\"margin: 0 0 16px 0; color: ${colors.exercisesBadgeText}; font-size: 18px; font-family: 'Trebuchet MS', sans-serif;\">\n            🔤 Word Scramble\n        </h4>\n        <p style=\"margin: 0 0 12px 0; color: ${colors.textMuted}; font-size: 14px;\">Ordená las palabras para formar oraciones:</p>\n        ${data.wordScramble}\n    </div>\n    `,\n    colors.exercisesBg\n);\n\nconst challengeSection = createCard(\n    `<div style=\"text-align: center;\">\n        ${createBadge('🎯 Desafío Semanal', colors.challengeBadgeBg, colors.challengeBadgeText)}\n        <div style=\"font-weight: 500;\">${data.challenge}</div>\n    </div>`,\n    '#FFFFFF',\n    colors.challengeBadgeText\n);\n\n// Nueva sección: Soluciones\nconst solutionsSection = createCard(\n    createBadge('🔑 Soluciones', colors.solutionsBadgeBg, colors.solutionsBadgeText) +\n    `<p style=\"margin: 0 0 24px 0; color: ${colors.textMuted}; font-size: 14px; text-align: center; font-style: italic;\">\n        ¡Intentá primero! Aquí están las respuestas correctas:\n    </p>` +\n    data.solutions,\n    colors.solutionsBg,\n    colors.accentGold\n);\n\n// Nueva sección: Closing Quote\nconst closingQuoteSection = data.closingQuote ? createCard(\n    createBadge('📜 Cita de la Semana', colors.quoteBadgeBg, colors.quoteBadgeText) +\n    data.closingQuote,\n    colors.quoteBg\n) : '';\n\n// ========================================\n// ENSAMBLAR EMAIL COMPLETO\n// ========================================\n\nconst htmlBody = `<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Weekly English</title>\n</head>\n<body style=\"margin:0; padding:0; background-color:${colors.bg}; font-family:'Trebuchet MS', sans-serif;\">\n\n    <!-- Contenedor principal -->\n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:${colors.bg}\">\n        <tr>\n            <td align=\"center\" style=\"padding:30px 16px;\">\n\n                <!-- Email container (max 600px) -->\n                <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:600px; background-color:#FFFFFF; border-radius:24px; box-shadow:0 25px 80px rgba(0,0,0,0.08); overflow:hidden;\">\n\n                    <!-- HEADER -->\n                    <tr>\n                        <td style=\"background:linear-gradient(135deg,${colors.gradientStart} 0%,${colors.gradientEnd} 100%); padding:60px 30px;\">\n                            <div style=\"background:rgba(255,255,255,0.25); border:1px solid rgba(255,255,255,0.4); border-radius:50px; padding:6px 20px; display:inline-block; margin-bottom:24px;\">\n                                <span style=\"color:#FFF; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase;\">${data.weeklyEmoji} Weekly Masterclass</span>\n                            </div>\n                            <h1 style=\"margin:0; color:#FFF; font-size:36px; font-weight:700; font-family:Georgia, serif; text-shadow:0 4px 15px rgba(0,0,0,0.1);\">\n                                ${data.weeklyTitle}\n                            </h1>\n                        </td>\n                    </tr>\n\n                    <!-- CONTENIDO -->\n                    <tr>\n                        <td style=\"padding:40px 32px;\">\n                            ${introSection}\n                            ${vocabSection}\n                            ${grammarSection}\n                            ${dialogueSection}\n                            ${exercisesSection}\n                            ${challengeSection}\n                            ${solutionsSection}\n                            ${closingQuoteSection}\n                        </td>\n                    </tr>\n\n                    <!-- FOOTER -->\n                    <tr>\n                        <td style=\"background-color:#FFFFFF; padding:48px 24px; text-align:center; border-top:1px solid #FFF5EE;\">\n                            <p style=\"margin:0 0 16px 0; color:${colors.textMuted}; font-size:13px; line-height:1.6;\">\n                                Keep learning, keep growing 🌱\n                            </p>\n                            <div style=\"height:16px;\"></div>\n                            <p style=\"margin:0; color:#AAAAAA; font-size:12px;\">\n                                Creado con 🧡 por <a href=\"https://linktr.ee/devenirfantasma\" style=\"color:${colors.gradientEnd}; text-decoration:none; font-weight:600;\">Matías Barreto</a>\n                            </p>\n                        </td>\n                    </tr>\n\n                </table>\n\n            </td>\n        </tr>\n    </table>\n\n</body>\n</html>`;\n\n// ========================================\n// RETORNAR HTML Y DATOS PARA SHEETS\n// ========================================\n\nreturn [{\n    json: {\n        htmlContent: htmlBody,\n        intro: data.intro,\n        vocab: data.vocab,\n        grammar: data.grammar,\n        dialogue: data.dialogue,\n        challenge: data.challenge,\n        solutions: data.solutions,\n        closingQuote: data.closingQuote,\n        status: 'success'\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        112
+      ],
+      "id": "60b58cec-a539-4f89-b3ad-7a51afe35aee",
+      "name": "Generador HTML"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule - Domingo 9AM": {
+      "main": [
+        [
+          {
+            "node": "Leer Historial Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Historial Quotes": {
+      "main": [
+        [
+          {
+            "node": "Preparar Contexto Semanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Contexto Semanal": {
+      "main": [
+        [
+          {
+            "node": "Generar Lección Semanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Lección Semanal": {
+      "main": [
+        [
+          {
+            "node": "Parser y Limpieza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Email Semanal": {
+      "main": [
+        [
+          {
+            "node": "Guardar Lección Semanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser y Limpieza": {
+      "main": [
+        [
+          {
+            "node": "Formateadores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formateadores": {
+      "main": [
+        [
+          {
+            "node": "Generador HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generador HTML": {
+      "main": [
+        [
+          {
+            "node": "Enviar Email Semanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
